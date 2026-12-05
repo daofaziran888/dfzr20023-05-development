@@ -29,3 +29,6 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 分级装运等富领域动作通过 values 携带重量、等级、放行号等参数；
+    # 普通模块动作不传，基类服务忽略即可。
+    values: dict[str, Any] = Field(default_factory=dict)

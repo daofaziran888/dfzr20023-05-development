@@ -39,11 +39,11 @@
                       :data-testid="`action-${row.id}-${action}`"
                       @click="runAction(action, row)">{{ action }}</button>
               <button v-if="meta.key === 'harvest'" class="link"
-                      @click="navigateTo('aquafarm', row['养殖区'])">
+                      @click="navigateTo('aquafarm', String(row['养殖区'] ?? ''))">
                 → 养殖区
               </button>
               <button v-if="meta.key === 'disease_ctrl'" class="link"
-                      @click="navigateTo('aquafarm', row['养殖区'])">
+                      @click="navigateTo('aquafarm', String(row['养殖区'] ?? ''))">
                 → 养殖区
               </button>
             </div>

@@ -6,6 +6,14 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
+        <RouterLink
+          v-if="meta.key === 'quality'"
+          to="/graded_shipment"
+          class="btn primary"
+          data-testid="goto-graded-shipment"
+        >
+          分级装运工作台（按合同分级放行）
+        </RouterLink>
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>

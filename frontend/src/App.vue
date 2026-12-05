@@ -36,6 +36,7 @@ const navItems = [
   { label: "巡塘记录", path: "/patrol" },
   { label: "饲料采购", path: "/feed_purchase" },
   { label: "质量检测", path: "/quality" },
+  { label: "分级装运", path: "/graded_shipment" },
   { label: "证照管理", path: "/certificate" },
   { label: "亲本管理", path: "/parent_fish" },
   { label: "成本核算", path: "/cost_calc" },

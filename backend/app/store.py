@@ -12,9 +12,13 @@ from app.seed import SEED_ROWS
 
 class Store:
     def __init__(self):
-        self.path = Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3"))
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.active = ContextVar("workbench_transaction", default=None)
+        self.bind(Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3")))
+
+    def bind(self, path: str | Path) -> None:
+        """切换底层 sqlite 文件并确保表与种子就绪（测试隔离/多库场景使用）。"""
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
@@ -45,6 +49,28 @@ class Store:
             finally:
                 self.active.reset(token)
 
+    @contextmanager
+    def edit_all(self, modules):
+        """单个写事务同时快照并持久化多个模块的 JSON 记录。
+
+        分级装运需要在一次业务动作里同时改装运聚合与销售合同待办镜像，
+        必须保证两份数据同生共死；``rows`` 在事务内返回这些快照列表。
+        """
+        names = list(modules)
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            snapshots = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, "__multi__", snapshots))
+            try:
+                yield snapshots
+                for name, records in snapshots.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
+            finally:
+                self.active.reset(token)
+
     @staticmethod
     def read(db, module):
         row = db.execute(
@@ -58,8 +84,13 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, current, payload = active
+            if current == "__multi__":
+                if module in payload:
+                    return payload[module]
+                return self.read(db, module)
+            if module == current:
+                return payload
         with closing(self.connect()) as db:
             return self.read(db, module)
 
